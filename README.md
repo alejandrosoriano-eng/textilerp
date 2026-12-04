@@ -9,17 +9,18 @@ Pronostica cuántas unidades se venderán de cada producto textil en los próxim
 
 ## Archivo de ventas
 
-Un Excel (`.xlsx`) o CSV con las columnas Empresa, SKU, Fecha y Demanda, en cualquier orden. Descripcion es opcional. También acepta el formato Maestros, con hojas de ventas y de SKU por empresa.
+Cualquier archivo con una tabla de fechas y cantidades vendidas: Excel (xlsx, xlsm, xlsb, xls, ods), CSV, TXT, PDF con texto, Word, PowerPoint, JSON, XML, HTML, SQL, SQLite o un ZIP con alguno de ellos. Las columnas pueden tener cualquier nombre y orden, y los meses pueden estar en columnas. Si algo no queda claro, la pantalla pregunta. No lee fotos ni escaneos.
 
 ## Archivos
 
 | Archivo | Qué hace |
 | --- | --- |
-| `predictor_service.py` | Lee las ventas, entrena XGBoost, mide su error y pronostica |
+| `lector.py` | Abre el archivo y encuentra las ventas |
+| `predictor_service.py` | Entrena XGBoost, mide su error y pronostica |
 | `motor.py` | Entrega los resultados a la pantalla |
 | `app.py` | Servidor local |
 | `index.html`, `static/` | Pantalla |
 | `mvp.py` | Primera versión, hecha en Colab |
-| `test_motor.py` | Pruebas: `pip install pytest httpx` y `python -m pytest` |
+| `test_*.py` | Pruebas: `pip install pytest httpx openpyxl` y `python -m pytest` |
 
 La versión web y la local usan el mismo código y la misma versión de XGBoost. Pueden diferir en menos de 1 %, porque el sorteo interno de XGBoost cambia según el sistema.

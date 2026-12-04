@@ -4,7 +4,8 @@ python-multipart>=0.0.9
 pandas>=2.2.0
 numpy>=1.26.0
 scikit-learn>=1.5.0
-openpyxl>=3.1.0
+python-calamine>=0.5.3
+pymupdf>=1.26.0
 # Fija: otra versión de XGBoost da otro pronóstico con el mismo archivo.
 # Es la misma que usa la versión web.
 xgboost==2.1.4

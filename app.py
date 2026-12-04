@@ -27,9 +27,8 @@ def inicio():
 
 
 def _con_archivo(archivo, funcion, *args):
-    ext = os.path.splitext(archivo.filename or "")[1].lower()
     with tempfile.TemporaryDirectory() as carpeta:
-        ruta = os.path.join(carpeta, "datos" + ext)
+        ruta = os.path.join(carpeta, "datos")
         with open(ruta, "wb") as f:
             f.write(archivo.file.read())
         try:
@@ -39,8 +38,12 @@ def _con_archivo(archivo, funcion, *args):
 
 
 @app.post("/api/leer")
-def leer(archivo: UploadFile = File(...), dia_primero: Optional[bool] = Form(None)):
-    return _con_archivo(archivo, motor.leer, dia_primero)
+def leer(
+    archivo: UploadFile = File(...),
+    dia_primero: Optional[bool] = Form(None),
+    mapa: Optional[str] = Form(None),
+):
+    return _con_archivo(archivo, motor.leer, dia_primero, mapa)
 
 
 @app.post("/api/calcular")
@@ -48,8 +51,9 @@ def calcular(
     archivo: UploadFile = File(...),
     horizonte: int = Form(3, ge=1, le=12),
     dia_primero: Optional[bool] = Form(None),
+    mapa: Optional[str] = Form(None),
 ):
-    return _con_archivo(archivo, motor.calcular, horizonte, dia_primero)
+    return _con_archivo(archivo, motor.calcular, horizonte, dia_primero, mapa)
 
 
 if __name__ == "__main__":

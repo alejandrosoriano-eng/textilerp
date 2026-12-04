@@ -14,6 +14,11 @@ def _n(v):
     return None if v is None or not np.isfinite(float(v)) else int(round(float(v)))
 
 
+def _mapa(texto):
+    """Columnas elegidas en la pantalla: '{"Fecha": 2, ...}'."""
+    return json.loads(texto) if texto else None
+
+
 def _filas(df):
     """Tabla a lista de diccionarios, con los valores no numéricos como null."""
     return [
@@ -22,20 +27,25 @@ def _filas(df):
     ]
 
 
-def leer(ruta, dia_primero=None):
+def leer(ruta, dia_primero=None, mapa=None):
     """Totales del archivo para que el usuario los confirme antes de calcular."""
-    df, r = ps.SupplyChainPredictor().ingerir_y_limpiar_datos(ruta, dia_primero)
+    try:
+        df, r = ps.SupplyChainPredictor().ingerir_y_limpiar_datos(ruta, dia_primero, _mapa(mapa))
+    except ps.FaltanColumnas as e:
+        if not e.info.get("columnas"):
+            raise
+        return json.dumps({"pregunta": str(e), **e.info}, ensure_ascii=False)
     g = df.groupby("Empresa").agg(skus=("SKU", "nunique"), unidades=("Demanda", "sum")).sort_values("unidades", ascending=False)
     r["empresas"] = [{"nombre": k, "skus": int(x.skus), "unidades": _n(x.unidades)} for k, x in g.iterrows()]
     r["meses"] = int(df["Fecha"].nunique())
     return json.dumps(r, ensure_ascii=False)
 
 
-def calcular(ruta, h, dia_primero=None, avisar=lambda avance, texto: None):
+def calcular(ruta, h, dia_primero=None, mapa=None, avisar=lambda avance, texto: None):
     """Pronóstico completo: prueba, métricas y próximos 'h' meses por producto."""
     avisar(0.1, "Leyendo el historial")
     m = ps.SupplyChainPredictor(horizonte=h)
-    df, resumen = m.ingerir_y_limpiar_datos(ruta, dia_primero)
+    df, resumen = m.ingerir_y_limpiar_datos(ruta, dia_primero, _mapa(mapa))
     avisar(0.25, "Clasificando cada producto")
     patrones = ps.clasificar_demanda(df)
     atipicos = ps.detectar_atipicos(df)

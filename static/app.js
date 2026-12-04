@@ -176,6 +176,8 @@ const V = {
         $('#probar').onclick = async () => leer(new File([await (await fetch('static/ventas_ejemplo.xlsx')).blob()], 'ventas_ejemplo.xlsx'));
       }
       if (c) c.onclick = calcular;
+      const f = $('#columnas');
+      if (f) f.onsubmit = (e) => { e.preventDefault(); leer(carga.archivo, undefined, JSON.stringify(Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, v === '' ? null : +v])))); };
       $$('[data-otro]').forEach((b) => { b.onclick = () => paso('elegir'); });
     }
   }
@@ -184,13 +186,15 @@ const V = {
 /* ---------- cargar ventas ---------- */
 const carga = { paso: 'elegir', h: 3 };
 const tejido = (clase) => `<div class="tejido" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i class="${clase}" style="--c:${['#c4184a', '#c4184a', '#1d2c6b', '#c4184a', '#2b0f1c', '#1d2c6b'][i % 6]}"></i>`).join('')}</div>`;
+const columnas = (r) => `<form id="columnas"><div class="rejilla">${[['Fecha', 'Fecha'], ['Demanda', 'Cantidad vendida'], ['SKU', 'Producto'], ['Empresa', 'Empresa']].map(([k, t]) => `<label><b>${t}</b><select name="${k}">${k === 'SKU' || k === 'Empresa' || r.mapa[k] == null ? `<option value="">${k === 'SKU' || k === 'Empresa' ? 'No hay' : 'Elige una columna'}</option>` : ''}${r.columnas.map((c, i) => `<option value="${i}"${r.mapa[k] === i ? ' selected' : ''}>${esc(c.nombre)}${c.ejemplo ? ` (${esc(c.ejemplo)})` : ''}</option>`).join('')}</select></label>`).join('')}</div><button class="boton">Usar estas columnas</button></form>`;
 const PASO = {
   elegir: () => `<h1>Trae tus ventas y te decimos cuánto producir</h1>${carga.error ? `<p class="ojo" role="alert">${esc(carga.error)}</p>` : ''}
-    <label class="suelta"><input type="file" accept=".xlsx,.csv"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#a3123a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 44V10M18 24l14-14 14 14M8 44v10h48V44"/></svg><b>Arrastra tu Excel aquí</b><span>o toca para elegirlo. También sirve un CSV.</span></label>
-    <p>Tu archivo necesita cuatro columnas: Empresa, SKU, Fecha y Demanda.${Motor.servidor ? '' : ' Se procesa en este equipo y no se envía a ningún servidor.'}</p>
+    <label class="suelta"><input type="file"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#a3123a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 44V10M18 24l14-14 14 14M8 44v10h48V44"/></svg><b>Arrastra tu archivo aquí</b><span>o toca para elegirlo. Excel, CSV, PDF, Word, SQL, JSON y otros.</span></label>
+    <p>Solo necesita una tabla con fechas y cantidades vendidas, en el orden que sea.${Motor.servidor ? '' : ' Se procesa en este equipo y no se envía a ningún servidor.'}</p>
     <p class="fila" style="margin-top:22px"><button type="button" class="boton" id="plantilla">Descargar plantilla</button><button type="button" class="boton" id="probar">Probar con un archivo de ejemplo</button></p>`,
   revisar() {
     const r = carga.datos, avisos = [];
+    if (r.pregunta) return `<h1>¿Qué columna es cada dato?</h1><div class="hoja"><p class="ojo">${esc(r.pregunta)}</p>${columnas(r)}</div><p class="fila"><button type="button" class="boton" data-otro>Elegir otro archivo</button></p>`;
     const de = (k, uno, varios) => { if (k) avisos.push(k === 1 ? uno : n(k) + ' ' + varios); };
     de(r.filas_descartadas, 'Una fila no se usará porque le falta la empresa, el SKU o una fecha válida.', 'filas no se usarán porque les falta la empresa, el SKU o una fecha válida.');
     de(r.cantidades_invalidas, 'Una cantidad no es un número y se contará como cero.', 'cantidades no son números y se contarán como cero.');
@@ -201,7 +205,8 @@ const PASO = {
     <div class="rejilla">${r.empresas.map((e, i) => `<div><b>${esc(e.nombre)}</b><strong class="cifra" style="--c:${TINTES[i % 6]}">${n(e.unidades)}</strong>unidades en ${e.skus} ${e.skus === 1 ? 'producto' : 'productos'}</div>`).join('')}
     <div><b>Historia</b><strong class="cifra">${r.meses} meses</strong>de ${conAnio(r.fecha_inicio)} a ${conAnio(r.fecha_fin)}</div></div>
     <div class="fila" style="gap:28px 56px">${r.fecha_ambigua ? `<fieldset id="dia"><legend>La fecha ${esc(r.fecha_ambigua)} es</legend>${desliza([[true, dia(a, b)], [false, dia(b, a)]], r.dia_primero, 'Orden de la fecha')}</fieldset>` : ''}
-    <fieldset id="h"><legend>Meses a pronosticar</legend>${desliza([1, 2, 3, 4, 6, 12].map((k) => [k, k]), carga.h, 'Meses a pronosticar')}</fieldset></div></div>
+    <fieldset id="h"><legend>Meses a pronosticar</legend>${desliza([1, 2, 3, 4, 6, 12].map((k) => [k, k]), carga.h, 'Meses a pronosticar')}</fieldset></div>
+    ${r.columnas.length ? `<details class="cols"${r.duda ? ' open' : ''}><summary>${r.duda ? 'Revisa las columnas que usamos' : 'Columnas que usamos'}</summary>${columnas(r)}</details>` : ''}</div>
     <p class="fila"><button type="button" class="boton azul" id="calcular">Calcular pronóstico</button><button type="button" class="boton" data-otro>Elegir otro archivo</button></p>`;
   },
   tejer: () => `<h1>${carga.titulo}</h1>${tejido('')}<p id="paso" role="status">Empezando</p>`,
@@ -212,16 +217,15 @@ function paso(p, extra) {
   if (ruta() === 'cargar') pintar(p === 'listo' ? 0 : p === 'elegir' ? -1 : 1);
 }
 const avance = (p, t) => { $$('.tejido i').forEach((i, k) => i.classList.toggle('si', k < p * 18)); const x = $('#paso'); if (x) x.textContent = t; };
-async function leer(f, dia) {
-  if (!/\.(xlsx|csv)$/i.test(f.name)) return paso('elegir', { error: 'Ese formato no se puede leer. Guarda el archivo como .xlsx o .csv.' });
-  paso('tejer', { archivo: f, dia, titulo: 'Leyendo tu archivo' });
-  try { paso('revisar', { datos: await Motor.pedir('leer', { archivo: f, dia }, avance) }); } catch (e) { paso('elegir', { error: e.message }); }
+async function leer(f, dia, mapa) {
+  paso('tejer', { archivo: f, dia, mapa, titulo: 'Leyendo tu archivo' });
+  try { paso('revisar', { datos: await Motor.pedir('leer', { archivo: f, dia, mapa }, avance) }); } catch (e) { paso('elegir', { error: e.message }); }
 }
 async function calcular() {
   paso('tejer', { titulo: 'Tejiendo tu pronóstico' });
   try {
-    const { archivo: f, h, dia } = carga;
-    usar(await Motor.pedir('calcular', { archivo: f, h, dia }, avance), f.name);
+    const { archivo: f, h, dia, mapa } = carga;
+    usar(await Motor.pedir('calcular', { archivo: f, h, dia, mapa }, avance), f.name);
     try { localStorage.textilerp = JSON.stringify({ D, archivo }); } catch { /* sin espacio: solo se pierde al recargar */ }
     if (ruta() === 'cargar') return paso('listo');
     carga.paso = 'elegir'; pintar(0); avisar('Tu pronóstico está listo');
@@ -282,7 +286,7 @@ document.addEventListener('click', (e) => {
   const g = b.parentNode, campo = g.parentNode.id;
   $$('button', g).forEach((x) => x.setAttribute('aria-pressed', x === b)); acomodar();
   if (campo === 'h') carga.h = +b.value;
-  else if (campo === 'dia') leer(carga.archivo, b.value === 'true');
+  else if (campo === 'dia') leer(carga.archivo, b.value === 'true', carga.mapa);
   else { emp = b.value; V[actual].filtrar(); }
 });
 addEventListener('resize', acomodar);

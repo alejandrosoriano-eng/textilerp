@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 import motor
 from app import app
-from predictor_service import leer_cantidades, leer_fechas
+from lector import leer_cantidades, leer_fechas
 
 EXCEL = "static/ventas_ejemplo.xlsx"
 
@@ -100,6 +100,6 @@ def test_servidor(ventas):
     r = c.post("/api/calcular", files={"archivo": ("v.xlsx", datos)}, data={"horizonte": 2, "dia_primero": "true"})
     assert r.status_code == 200 and len(r.json()["futuro"]) == 2
     r = c.post("/api/leer", files={"archivo": ("v.sql", b"x")})
-    assert r.status_code == 400 and ".sql" in r.json()["detail"]
+    assert r.status_code == 400 and "tabla" in r.json()["detail"]
     r = c.post("/api/leer", files={"archivo": ("v.csv", io.BytesIO(b"Empresa;SKU;Fecha\na;b;2025-01"))})
-    assert r.status_code == 400 and "Demanda" in r.json()["detail"]
+    assert r.status_code == 200 and "cantidad" in r.json()["pregunta"]

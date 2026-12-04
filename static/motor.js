@@ -22,11 +22,12 @@ const Motor = (() => {
     espera.forEach((e) => e.no(new Error(texto))); espera.clear();
   }
 
-  async function alServidor(accion, { archivo, h, dia }, avisar) {
+  async function alServidor(accion, { archivo, h, dia, mapa }, avisar) {
     const f = new FormData();
     f.append('archivo', archivo);
     if (h) f.append('horizonte', h);
     if (dia != null) f.append('dia_primero', dia);
+    if (mapa) f.append('mapa', mapa);
     const pasos = ['Leyendo el historial', 'Clasificando cada producto', 'Entrenando XGBoost', 'Proyectando los próximos meses'];
     let k = 0;
     const reloj = setInterval(() => { k = Math.min(k + 0.05, 0.92); avisar(k, pasos[Math.floor(k * 4)]); }, 160);
@@ -45,7 +46,7 @@ const Motor = (() => {
     return new Promise((si, no) => {
       espera.set(id, { si, no, avisar });
       if (ultimo) avisar(ultimo.avance, ultimo.texto); // el motor ya venía cargando
-      obrero.postMessage({ id, accion, bytes, ext: datos.archivo.name.split('.').pop().toLowerCase(), h: datos.h, dia: datos.dia }, [bytes]);
+      obrero.postMessage({ id, accion, bytes, h: datos.h, dia: datos.dia, mapa: datos.mapa }, [bytes]);
     });
   }
   return { iniciar, pedir, servidor };
