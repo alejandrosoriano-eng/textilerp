@@ -7,7 +7,7 @@ const Motor = (() => {
 
   function iniciar() {
     if (servidor || obrero) return;
-    obrero = new Worker('static/obrero.js');
+    obrero = new Worker('static/obrero.js?v=2');
     obrero.onmessage = ({ data: d }) => {
       const e = espera.get(d.id) || [...espera.values()].pop();
       if (d.texto) { ultimo = d; return e?.avisar(d.avance, d.texto); }
