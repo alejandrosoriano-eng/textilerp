@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TextilERP</title>
+<meta name="description" content="Pronóstico de la demanda textil por producto.">
+<meta name="theme-color" content="#ffc64a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%23ffc64a' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23c4184a' d='M1 1h2v6H1z'/%3E%3Cpath fill='%231d2c6b' d='M5 3h2v4H5z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@900&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="static/estilos.css">
+</head>
+<body>
+<header class="cab">
+  <div class="ancho">
+    <strong class="marca">TextilERP</strong>
+    <nav class="desliza" aria-label="Secciones">
+      <a href="#resumen">Resumen</a><a href="#productos">Productos</a><a href="#precision">Precisión</a><i></i>
+    </nav>
+    <a class="boton azul" href="#cargar">Cargar ventas</a>
+  </div>
+</header>
+<main id="vista" tabindex="-1"></main>
+<div id="informe"></div>
+<div id="aviso" role="status"></div>
+<noscript>TextilERP necesita JavaScript para funcionar.</noscript>
+<script src="static/excel.js"></script>
+<script src="static/motor.js"></script>
+<script src="static/app.js"></script>
+</body>
+</html>

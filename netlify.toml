@@ -1,0 +1,4 @@
+# El sitio es estático: no hay nada que compilar
+[build]
+  publish = "."
+  command = ""
