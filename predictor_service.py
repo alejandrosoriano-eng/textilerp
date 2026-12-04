@@ -22,18 +22,32 @@ warnings.filterwarnings("ignore")
 # 0. LECTURA DE ARCHIVOS
 # =====================================================================
 NOMBRES_COLUMNA = {
-    "Empresa": ("empresa", "compania", "company"),
-    "SKU": ("sku", "codigo", "producto", "item"),
-    "Fecha": ("fecha", "date", "mes", "periodo"),
-    "Demanda": ("demanda", "ventas", "cantidad", "unidades", "demand", "qty"),
-    "Descripcion": ("descripcion", "nombre", "detalle", "description"),
+    "Empresa": {"empresa", "compania", "company"},
+    "Fecha": {"fecha", "date", "mes", "periodo"},
+    "Demanda": {"demanda", "venta", "ventas", "vendido", "vendida", "vendidos", "vendidas",
+                "cantidad", "unidades", "demand", "qty"},
+    "Descripcion": {"descripcion", "nombre", "detalle", "description"},
+    "SKU": {"sku", "codigo", "producto", "item"},
 }
 
 
-def _columna(nombre):
-    """Nombre estándar de una columna, sin importar tildes ni mayúsculas."""
-    n = unicodedata.normalize("NFD", str(nombre)).encode("ascii", "ignore").decode().strip().lower()
-    return next((c for c, alias in NOMBRES_COLUMNA.items() if n in alias), None)
+def _reconocer(encabezados):
+    """
+    Nombre estándar de cada encabezado (None si no se reconoce). Primero busca el
+    nombre exacto y luego palabras sueltas: 'unidades_vendidas' es Demanda.
+    """
+    textos = [
+        unicodedata.normalize("NFD", str(v)).encode("ascii", "ignore").decode().lower() for v in encabezados
+    ]
+    palabras = [set(re.findall(r"[a-z]+", t)) for t in textos]
+    nombres = [None] * len(textos)
+    for coincide in (lambda i, alias: textos[i].strip() in alias, lambda i, alias: palabras[i] & alias):
+        for columna, alias in NOMBRES_COLUMNA.items():
+            if columna not in nombres:
+                i = next((i for i in range(len(textos)) if nombres[i] is None and coincide(i, alias)), None)
+                if i is not None:
+                    nombres[i] = columna
+    return nombres
 
 
 def _dar_columnas(df, columnas):
@@ -44,7 +58,7 @@ def _dar_columnas(df, columnas):
     df = df.dropna(how="all")
     if df.empty:
         return pd.DataFrame(columns=columnas)
-    nombres = [_columna(v) for v in df.iloc[0]]
+    nombres = _reconocer(df.iloc[0])
     if sum(n is not None for n in nombres) < 2:
         if df.shape[1] < len(columnas):
             raise ValueError(f"El archivo necesita estas columnas: {', '.join(columnas)}.")
@@ -52,8 +66,11 @@ def _dar_columnas(df, columnas):
         return df.set_axis(columnas, axis=1).reset_index(drop=True)
     # En la hoja de productos la empresa no se usa, así que puede faltar
     faltan = [c for c in columnas if c not in nombres and not (c == "Empresa" and "Descripcion" in columnas)]
+    if len(faltan) == 1 and nombres.count(None) == 1:
+        nombres[nombres.index(None)] = faltan.pop()  # solo queda una columna posible
     if faltan:
-        raise ValueError(f"Falta la columna {', '.join(faltan)}. El archivo necesita: {', '.join(columnas)}.")
+        vistos = ", ".join(str(v) for v in df.iloc[0].dropna())
+        raise ValueError(f"Falta la columna {' y '.join(faltan)}. En tu archivo encontramos: {vistos}.")
     usadas = [c for c in NOMBRES_COLUMNA if c in nombres]
     df = df.iloc[1:, [nombres.index(c) for c in usadas]]
     return df.set_axis(usadas, axis=1).reset_index(drop=True)

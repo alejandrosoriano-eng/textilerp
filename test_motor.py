@@ -52,6 +52,17 @@ def test_columnas_en_otro_orden(ventas, tmp_path):
     assert total(ruta) == total(EXCEL)
 
 
+@pytest.mark.parametrize("encabezados", [
+    ["empresa", "sku", "fecha", "unidades_vendidas"],
+    ["Nombre de la empresa", "Código producto", "Fecha de venta", "Cantidad vendida"],
+    ["Compañía", "Ítem", "Periodo", "Piezas"],
+])
+def test_encabezados_con_otros_nombres(ventas, tmp_path, encabezados):
+    ruta = tmp_path / "v.xlsx"
+    ventas.set_axis(encabezados, axis=1).to_excel(ruta, sheet_name="Ventas empresa 1 ", index=False)
+    assert total(ruta) == total(EXCEL)
+
+
 def test_fecha_con_duda_se_pregunta():
     _, info = leer_fechas(pd.Series(["03/01/2025", "03/02/2025"]))
     assert info["fecha_ambigua"] == "03/01/2025"
